@@ -1421,3 +1421,36 @@ def test_process_issue_text_for_blog_strips_trailing_punctuation(mock_get_metada
     # The trailing punctuation is removed with the URL
     assert result == "Check this: \n\n[Article Title](https://example.com/article)"
     mock_get_metadata.assert_called_once_with("https://example.com/article")
+
+
+class TestBlueskyTextWithLinks:
+    def test_shorten_url_for_display(self):
+        from scripts.update_links import shorten_url_for_display
+
+        assert shorten_url_for_display("https://example.com/a") == "example.com/a"
+        long_url = "https://example.com/" + "a" * 100
+        shortened = shorten_url_for_display(long_url)
+        assert len(shortened) == 30
+        assert shortened.endswith("...")
+        assert shortened.startswith("example.com/")
+
+    def test_long_url_fits_char_limit_and_keeps_full_link(self):
+        from scripts.update_links import (
+            BLUESKY_CHAR_LIMIT,
+            build_bluesky_text_with_links,
+        )
+
+        url = (
+            "https://www.bloomberg.com/graphics/2026-openai-chatgpt-saves-sensitive-data/"
+            "?accessToken=" + "x" * 400
+        )
+        text = f"Very jealous of this great reporting. {url}"
+
+        tb, first_url = build_bluesky_text_with_links(text)
+
+        assert first_url == url
+        assert len(tb.build_text()) < BLUESKY_CHAR_LIMIT
+        assert url not in tb.build_text()
+        facets = tb.build_facets()
+        assert len(facets) == 1
+        assert facets[0].features[0].uri == url

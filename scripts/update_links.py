@@ -138,6 +138,15 @@ def download_images_for_post(post: Post, post_dir: str) -> List[str]:
     return image_paths
 
 
+def shorten_url_for_display(url: str, max_length: int = 30) -> str:
+    """Shorten a URL for display text, as the Bluesky app does, so long URLs
+    (e.g. with tracking or access tokens) don't blow the character limit"""
+    display = re.sub(r"^https?://", "", url)
+    if len(display) > max_length:
+        display = display[: max_length - 3] + "..."
+    return display
+
+
 def build_bluesky_text_with_links(
     text: str,
 ) -> tuple[client_utils.TextBuilder, Optional[str]]:
@@ -160,7 +169,7 @@ def build_bluesky_text_with_links(
             tb.text(text[last_end : match.start()])
 
         url = match.group()
-        tb.link(url, url)
+        tb.link(shorten_url_for_display(url), url)
         last_end = match.end()
 
     if last_end < len(text):
